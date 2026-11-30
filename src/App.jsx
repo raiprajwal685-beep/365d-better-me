@@ -199,7 +199,7 @@ export default function App() {
             <p className="hero-subtitle">No perfect streaks. No punishment for missed days. Just steady progress you can actually keep.</p>
             <button className="primary-button" onClick={() => setSelectedDate(todayISO())}>Open today <span>↗</span></button>
           </div>
-          <div className="progress-orbit" aria-label={`${progress}% of the year elapsed`}>
+          <div className="progress-orbit" style={{ background: `conic-gradient(var(--green) ${progress}%, #314237 0)` }} aria-label={`${progress}% of the year elapsed`}>
             <div className="orbit-inner">
               <strong>{progress}<small>%</small></strong>
               <span>YEAR<br />ELAPSED</span>
