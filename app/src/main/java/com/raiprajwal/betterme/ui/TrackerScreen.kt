@@ -41,9 +41,10 @@ fun TrackerScreen(vm: TrackerViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var backupMessage by remember { mutableStateOf("") }
+    var pendingRestoreJson by remember { mutableStateOf<String?>(null) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
-            runCatching { context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(vm.createBackup()) } }
+            runCatching { (context.contentResolver.openOutputStream(uri) ?: error("Could not create file")).bufferedWriter().use { it.write(vm.createBackup()) } }
                 .onSuccess { backupMessage = "Backup saved." }
                 .onFailure { backupMessage = "Could not save backup: ${it.message}" }
         }
@@ -51,7 +52,7 @@ fun TrackerScreen(vm: TrackerViewModel = viewModel()) {
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching { context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Could not open file") }
-                .onSuccess { json -> vm.restoreBackup(json) { ok, message -> backupMessage = message } }
+                .onSuccess { json -> pendingRestoreJson = json }
                 .onFailure { backupMessage = "Could not read backup: ${it.message}" }
         }
     }
@@ -201,6 +202,21 @@ fun TrackerScreen(vm: TrackerViewModel = viewModel()) {
         }
         Spacer(Modifier.height(34.dp))
         Text("365D  ·  SMALL STEPS, REAL LIFE", Modifier.padding(bottom = 20.dp), color = Muted, style = MaterialTheme.typography.labelSmall)
+    }
+    if (pendingRestoreJson != null) {
+        AlertDialog(
+            onDismissRequest = { pendingRestoreJson = null },
+            title = { Text("Replace current data?") },
+            text = { Text("Restoring this backup replaces all habits, check-ins, activities, rest days, notes, and the project start date currently stored in this app.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val json = pendingRestoreJson
+                    pendingRestoreJson = null
+                    if (json != null) vm.restoreBackup(json) { _, message -> backupMessage = message }
+                }) { Text("Restore") }
+            },
+            dismissButton = { TextButton(onClick = { pendingRestoreJson = null }) { Text("Cancel") } }
+        )
     }
 }
 
