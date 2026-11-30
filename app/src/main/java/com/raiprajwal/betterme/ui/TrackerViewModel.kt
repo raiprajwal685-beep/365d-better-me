@@ -75,7 +75,7 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
 
     fun createBackup(): String {
         val current = state.value
-        fun array(items: List<JSONObject>) = JSONArray().apply { items.forEach(::put) }
+        fun array(items: List<JSONObject>) = JSONArray().apply { items.forEach { put(it) } }
         val root = JSONObject()
             .put("app", "365d-better-me")
             .put("formatVersion", 1)
