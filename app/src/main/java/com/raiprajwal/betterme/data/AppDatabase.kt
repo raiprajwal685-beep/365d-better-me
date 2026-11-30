@@ -47,6 +47,9 @@ interface TrackerDao {
 
     @Query("SELECT COUNT(*) FROM days")
     suspend fun dayCount(): Int
+
+    @Query("SELECT * FROM days WHERE date = :date LIMIT 1")
+    suspend fun getDay(date: String): DayEntity?
 }
 
 @Database(
