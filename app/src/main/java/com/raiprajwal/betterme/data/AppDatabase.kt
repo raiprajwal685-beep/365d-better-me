@@ -31,6 +31,9 @@ interface TrackerDao {
     @Query("DELETE FROM habits WHERE id = :id")
     suspend fun deleteHabit(id: String)
 
+    @Query("DELETE FROM check_ins WHERE habitId = :id")
+    suspend fun deleteChecksForHabit(id: String)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putDay(day: DayEntity)
 
