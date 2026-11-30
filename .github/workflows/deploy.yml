@@ -2,7 +2,7 @@ name: Deploy 365D to GitHub Pages
 
 on:
   push:
-    branches: ["feature/initial-dashboard"]
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
@@ -20,7 +20,7 @@ jobs:
     steps:
       - name: Download source archive
         run: |
-          curl -fsSL "https://codeload.github.com/raiprajwal685-beep/365d-better-me/tar.gz/refs/heads/feature/initial-dashboard" | tar -xz --strip-components=1
+          curl -fsSL "https://codeload.github.com/raiprajwal685-beep/365d-better-me/tar.gz/refs/heads/main" | tar -xz --strip-components=1
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
