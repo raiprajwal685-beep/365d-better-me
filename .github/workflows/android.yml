@@ -12,9 +12,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Download source archive
-        run: |
-          curl -fsSL "https://codeload.github.com/raiprajwal685-beep/365d-better-me/tar.gz/refs/heads/native/android-kotlin" | tar -xz --strip-components=1
+      - name: Check out triggering commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
