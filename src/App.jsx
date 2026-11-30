@@ -196,13 +196,14 @@ export default function App() {
           <div className="hero-copy">
             <p className="eyebrow">ONE YEAR. SMALL STEPS.</p>
             <h1>Build a life that<br /><em>feels better.</em></h1>
-            <p className="hero-subtitle">No perfect streaks. No punishment for missed days. Just steady progress you can actually keep.</p>
+            <p className="hero-subtitle">A simple place to record movement, rest, and the small things that make your days better.</p>
             <button className="primary-button" onClick={() => setSelectedDate(todayISO())}>Open today <span>↗</span></button>
           </div>
-          <div className="progress-orbit" style={{ background: `conic-gradient(var(--green) ${progress}%, #314237 0)` }} aria-label={`${progress}% of the year elapsed`}>
-            <div className="orbit-inner">
-              <strong>{progress}<small>%</small></strong>
-              <span>YEAR<br />ELAPSED</span>
+          <div className="year-progress" role="group" aria-label={`${progress}% of the year elapsed`}>
+            <strong>{progress}<small>%</small></strong>
+            <span>YEAR ELAPSED</span>
+            <div className="progress-track" role="progressbar" aria-valuenow={progress} aria-valuemin="0" aria-valuemax="100">
+              <div className="progress-fill" style={{ width: `${progress}%` }} />
             </div>
           </div>
         </section>
