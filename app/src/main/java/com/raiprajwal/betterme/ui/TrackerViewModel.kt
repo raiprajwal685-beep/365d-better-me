@@ -7,6 +7,8 @@ import com.raiprajwal.betterme.data.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import org.json.JSONArray
+import org.json.JSONObject
 
 data class TrackerState(
     val selectedDate: String = LocalDate.now().toString(),
@@ -70,4 +72,57 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
         if (name.isNotBlank() && minutes in 1..600) repo.addActivity(state.value.selectedDate, name.trim(), minutes)
     }
     fun removeActivity(id: String) = viewModelScope.launch { repo.removeActivity(id) }
+
+    fun createBackup(): String {
+        val current = state.value
+        fun array(items: List<JSONObject>) = JSONArray().apply { items.forEach(::put) }
+        val root = JSONObject()
+            .put("app", "365d-better-me")
+            .put("formatVersion", 1)
+            .put("createdAt", java.time.Instant.now().toString())
+            .put("startDate", current.startDate)
+            .put("habits", array(current.habits.map { JSONObject().put("id", it.id).put("label", it.label).put("detail", it.detail).put("isDefault", it.isDefault) }))
+            .put("days", array(current.days.map { JSONObject().put("date", it.date).put("restDay", it.restDay).put("note", it.note) }))
+            .put("checkIns", array(current.checks.map { JSONObject().put("date", it.date).put("habitId", it.habitId).put("completed", it.completed) }))
+            .put("activities", array(current.activities.map { JSONObject().put("id", it.id).put("date", it.date).put("name", it.name).put("minutes", it.minutes) }))
+        return root.toString(2)
+    }
+
+    fun restoreBackup(json: String, onResult: (Boolean, String) -> Unit) = viewModelScope.launch {
+        try {
+            val root = JSONObject(json)
+            require(root.optString("app") == "365d-better-me") { "This is not a 365D backup." }
+            require(root.optInt("formatVersion", -1) == 1) { "Unsupported backup version." }
+            val habitsJson = root.getJSONArray("habits")
+            val daysJson = root.getJSONArray("days")
+            val checksJson = root.getJSONArray("checkIns")
+            val activitiesJson = root.getJSONArray("activities")
+            require(habitsJson.length() in 1..8) { "Backup must contain 1–8 habits." }
+            val habits = (0 until habitsJson.length()).map { i ->
+                val o = habitsJson.getJSONObject(i)
+                HabitEntity(o.getString("id"), o.getString("label").take(60), o.optString("detail"), o.optBoolean("isDefault"))
+            }
+            val days = (0 until daysJson.length()).map { i ->
+                val o = daysJson.getJSONObject(i); val date = o.getString("date"); LocalDate.parse(date)
+                DayEntity(date, o.optBoolean("restDay"), o.optString("note").take(5000))
+            }
+            val checks = (0 until checksJson.length()).map { i ->
+                val o = checksJson.getJSONObject(i); val date = o.getString("date"); LocalDate.parse(date)
+                CheckInEntity(date, o.getString("habitId"), o.optBoolean("completed"))
+            }.filter { check -> habits.any { it.id == check.habitId } }
+            val activities = (0 until activitiesJson.length()).map { i ->
+                val o = activitiesJson.getJSONObject(i); val date = o.getString("date"); LocalDate.parse(date)
+                val minutes = o.getInt("minutes"); require(minutes in 1..600)
+                ActivityEntity(o.getString("id"), date, o.getString("name").take(100), minutes)
+            }
+            val restoredStart = root.getString("startDate")
+            LocalDate.parse(restoredStart)
+            repo.replaceAll(habits, days, checks, activities)
+            prefs.edit().putString("startDate", restoredStart).apply()
+            startDate.value = restoredStart
+            onResult(true, "Backup restored. Your previous app data was replaced.")
+        } catch (e: Exception) {
+            onResult(false, "Restore failed: ${e.message ?: "Invalid backup file"}")
+        }
+    }
 }
