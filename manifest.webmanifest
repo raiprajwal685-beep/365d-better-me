@@ -1,0 +1,18 @@
+{
+  "name": "365D - The Better Me Project",
+  "short_name": "365D",
+  "description": "A private 365-day wellbeing tracker.",
+  "start_url": "/365d-better-me/",
+  "scope": "/365d-better-me/",
+  "display": "standalone",
+  "background_color": "#121512",
+  "theme_color": "#121512",
+  "icons": [
+    {
+      "src": "/365d-better-me/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
