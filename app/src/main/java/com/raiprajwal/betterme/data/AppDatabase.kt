@@ -8,6 +8,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -50,6 +51,22 @@ interface TrackerDao {
 
     @Query("SELECT * FROM days WHERE date = :date LIMIT 1")
     suspend fun getDay(date: String): DayEntity?
+
+    @Query("DELETE FROM days") suspend fun clearDays()
+    @Query("DELETE FROM habits") suspend fun clearHabits()
+    @Query("DELETE FROM check_ins") suspend fun clearCheckIns()
+    @Query("DELETE FROM activities") suspend fun clearActivities()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putHabits(items: List<HabitEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putDays(items: List<DayEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putCheckIns(items: List<CheckInEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putActivities(items: List<ActivityEntity>)
+
+    @Transaction
+    suspend fun replaceAll(habits: List<HabitEntity>, days: List<DayEntity>, checks: List<CheckInEntity>, activities: List<ActivityEntity>) {
+        clearDays(); clearHabits(); clearCheckIns(); clearActivities()
+        putHabits(habits); putDays(days); putCheckIns(checks); putActivities(activities)
+    }
 }
 
 @Database(
