@@ -12,30 +12,13 @@ class TrackerRepository(context: Context) {
     fun activities(): Flow<List<ActivityEntity>> = dao.observeActivities()
 
     suspend fun seedDefaults() {
-        if (dao.dayCount() == 0) {
+        if (dao.habitCount() == 0) {
             listOf(
                 HabitEntity("walk", "Went for a walk", "Any comfortable amount of walking", true),
                 HabitEntity("mobility", "Moved or stretched", "Gentle movement counts", true),
                 HabitEntity("outside", "Spent time outdoors", "Fresh air or an enjoyable outdoor activity", true),
                 HabitEntity("sleep", "Kept a steady sleep routine", "Aim for enough rest, not perfection", true)
             ).forEach { dao.putHabit(it) }
-        } else {
-            val existing = habitsSnapshotDefaults()
-            if (existing.isEmpty()) {
-                listOf(
-                    HabitEntity("walk", "Went for a walk", "Any comfortable amount of walking", true),
-                    HabitEntity("mobility", "Moved or stretched", "Gentle movement counts", true),
-                    HabitEntity("outside", "Spent time outdoors", "Fresh air or an enjoyable outdoor activity", true),
-                    HabitEntity("sleep", "Kept a steady sleep routine", "Aim for enough rest, not perfection", true)
-                ).forEach { dao.putHabit(it) }
-            }
-        }
-    }
-
-    private suspend fun habitsSnapshotDefaults(): List<HabitEntity> {
-        // Defaults are inserted idempotently; user-created habits are never overwritten.
-        return listOf("walk", "mobility", "outside", "sleep").map {
-            HabitEntity(it, "", "", true)
         }
     }
 
