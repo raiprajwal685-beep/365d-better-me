@@ -45,8 +45,8 @@ interface TrackerDao {
     @Query("DELETE FROM activities WHERE id = :id")
     suspend fun deleteActivity(id: String)
 
-    @Query("SELECT COUNT(*) FROM days")
-    suspend fun dayCount(): Int
+    @Query("SELECT COUNT(*) FROM habits")
+    suspend fun habitCount(): Int
 
     @Query("SELECT * FROM days WHERE date = :date LIMIT 1")
     suspend fun getDay(date: String): DayEntity?
