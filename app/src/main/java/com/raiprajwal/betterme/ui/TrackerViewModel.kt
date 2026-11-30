@@ -34,10 +34,19 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
     private val selectedDate = MutableStateFlow(LocalDate.now().toString())
     private val startDate = MutableStateFlow(prefs.getString("startDate", LocalDate.now().toString()) ?: LocalDate.now().toString())
 
-    val state: StateFlow<TrackerState> = combine(
-        repo.habits(), repo.days(), repo.checkIns(), repo.activities(), selectedDate, startDate
-    ) { habits, days, checks, activities, selected, start ->
-        TrackerState(selected, start, habits, days, checks, activities)
+    private data class DatabaseState(
+        val habits: List<HabitEntity>,
+        val days: List<DayEntity>,
+        val checks: List<CheckInEntity>,
+        val activities: List<ActivityEntity>
+    )
+
+    private val databaseState = combine(repo.habits(), repo.days(), repo.checkIns(), repo.activities()) { habits, days, checks, activities ->
+        DatabaseState(habits, days, checks, activities)
+    }
+
+    val state: StateFlow<TrackerState> = combine(databaseState, selectedDate, startDate) { db, selected, start ->
+        TrackerState(selected, start, db.habits, db.days, db.checks, db.activities)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackerState())
 
     init { viewModelScope.launch { repo.seedDefaults() } }
