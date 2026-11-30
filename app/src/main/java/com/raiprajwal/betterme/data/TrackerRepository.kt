@@ -49,11 +49,12 @@ class TrackerRepository(context: Context) {
         ensureDay(date)
     }
     suspend fun setRestDay(date: String, rest: Boolean) {
-        val old = dao.observeDays()
-        dao.putDay(DayEntity(date, restDay = rest))
+        val old = dao.getDay(date)
+        dao.putDay(DayEntity(date, restDay = rest, note = old?.note.orEmpty()))
     }
     suspend fun saveNote(date: String, note: String) {
-        dao.putDay(DayEntity(date, note = note))
+        val old = dao.getDay(date)
+        dao.putDay(DayEntity(date, restDay = old?.restDay ?: false, note = note))
     }
     suspend fun addActivity(date: String, name: String, minutes: Int) =
         dao.putActivity(ActivityEntity(java.util.UUID.randomUUID().toString(), date, name, minutes))
