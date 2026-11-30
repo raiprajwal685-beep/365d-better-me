@@ -1,0 +1,26 @@
+name: Build 365D
+
+on:
+  push:
+    branches: ["main", "feature/**"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download source archive
+        run: |
+          curl -fsSL "https://codeload.github.com/raiprajwal685-beep/365d-better-me/tar.gz/refs/heads/${GITHUB_REF_NAME}" | tar -xz --strip-components=1
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Build production app
+        run: npm run build
