@@ -16,6 +16,9 @@ import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,6 +39,22 @@ private val Surface = Color(0xFF1A1E1A)
 @Composable
 fun TrackerScreen(vm: TrackerViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var backupMessage by remember { mutableStateOf("") }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(vm.createBackup()) } }
+                .onSuccess { backupMessage = "Backup saved." }
+                .onFailure { backupMessage = "Could not save backup: ${it.message}" }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Could not open file") }
+                .onSuccess { json -> vm.restoreBackup(json) { ok, message -> backupMessage = message } }
+                .onFailure { backupMessage = "Could not read backup: ${it.message}" }
+        }
+    }
     var showSettings by remember { mutableStateOf(false) }
     var newHabit by remember { mutableStateOf("") }
     var activityName by remember { mutableStateOf("") }
@@ -171,7 +190,13 @@ fun TrackerScreen(vm: TrackerViewModel = viewModel()) {
                     colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF172016))
                 ) { Text("Save start date") }
                 Text("Entries are stored in the app's private on-device database.", color = Muted, style = MaterialTheme.typography.bodySmall)
-                Text("Backup and restore are not included in this first native build yet.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { exportLauncher.launch("365d-backup.json") }, modifier = Modifier.weight(1f)) { Text("Export backup") }
+                    OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/json", "text/plain")) }, modifier = Modifier.weight(1f)) { Text("Restore backup") }
+                }
+                if (backupMessage.isNotBlank()) Text(backupMessage, color = Accent, style = MaterialTheme.typography.bodySmall)
+                Text("Restore replaces the current app data. Export a backup before restoring another file.", color = Muted, style = MaterialTheme.typography.labelSmall)
             }
         }
         Spacer(Modifier.height(34.dp))
