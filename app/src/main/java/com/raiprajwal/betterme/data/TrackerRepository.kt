@@ -28,7 +28,7 @@ class TrackerRepository(context: Context) {
     suspend fun addHabit(label: String) = dao.putHabit(
         HabitEntity("custom-${java.util.UUID.randomUUID()}", label, "A habit you chose")
     )
-    suspend fun removeHabit(id: String) = dao.deleteHabit(id)
+    suspend fun removeHabit(id: String) { dao.deleteHabit(id); dao.deleteChecksForHabit(id) }
     suspend fun setCheckIn(date: String, habitId: String, checked: Boolean) {
         if (checked) dao.putCheckIn(CheckInEntity(date, habitId, true))
         else dao.deleteCheckIn(date, habitId)
