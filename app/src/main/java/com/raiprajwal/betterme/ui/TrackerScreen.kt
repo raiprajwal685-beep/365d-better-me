@@ -107,6 +107,7 @@ fun TrackerScreen(vm: TrackerViewModel = viewModel()) {
                     Text("DAY ${state.dayNumber} OF 365", color = Muted, style = MaterialTheme.typography.labelSmall)
                     Text(runCatching { LocalDate.parse(state.selectedDate).format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault())) }.getOrDefault(state.selectedDate), color = Color.White, style = MaterialTheme.typography.titleMedium)
                 }
+                TextButton(onClick = { vm.selectDate(LocalDate.now().toString()) }) { Text("Today", color = Accent) }
                 IconButton(onClick = { vm.moveDate(-1) }) { Icon(Icons.Default.ArrowBack, "Previous day", tint = Muted) }
                 IconButton(onClick = { vm.moveDate(1) }) { Icon(Icons.Default.ArrowForward, "Next day", tint = Muted) }
             }
