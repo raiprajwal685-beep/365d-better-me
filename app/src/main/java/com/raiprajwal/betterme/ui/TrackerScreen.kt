@@ -41,6 +41,7 @@ fun TrackerScreen(vm: TrackerViewModel = viewModel()) {
     var activityName by remember { mutableStateOf("") }
     var activityMinutes by remember { mutableStateOf("15") }
     var noteDraft by remember(state.selectedDate, state.note) { mutableStateOf(state.note) }
+    var startDateDraft by remember(state.startDate) { mutableStateOf(state.startDate) }
 
     Column(
         Modifier.fillMaxSize().background(Color(0xFF121512)).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)
@@ -157,9 +158,20 @@ fun TrackerScreen(vm: TrackerViewModel = viewModel()) {
             Spacer(Modifier.height(14.dp))
             SectionTitle("PROJECT SETTINGS", "Your 365 days")
             Panel {
-                Text("Start date: ${state.startDate}", color = Color.White)
-                Text("The native app stores your entries in its private on-device database.", color = Muted, style = MaterialTheme.typography.bodySmall)
-                Text("Backup and restore will be added before the first stable release.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = startDateDraft,
+                    onValueChange = { startDateDraft = it },
+                    label = { Text("Start date (YYYY-MM-DD)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = { runCatching { LocalDate.parse(startDateDraft); vm.setStartDate(startDateDraft) } },
+                    enabled = runCatching { LocalDate.parse(startDateDraft); true }.getOrDefault(false),
+                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF172016))
+                ) { Text("Save start date") }
+                Text("Entries are stored in the app's private on-device database.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                Text("Backup and restore are not included in this first native build yet.", color = Muted, style = MaterialTheme.typography.bodySmall)
             }
         }
         Spacer(Modifier.height(34.dp))
