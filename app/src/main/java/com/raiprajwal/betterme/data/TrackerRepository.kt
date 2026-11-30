@@ -11,6 +11,9 @@ class TrackerRepository(context: Context) {
     fun checkIns(): Flow<List<CheckInEntity>> = dao.observeCheckIns()
     fun activities(): Flow<List<ActivityEntity>> = dao.observeActivities()
 
+    suspend fun replaceAll(habits: List<HabitEntity>, days: List<DayEntity>, checks: List<CheckInEntity>, activities: List<ActivityEntity>) =
+        dao.replaceAll(habits, days, checks, activities)
+
     suspend fun seedDefaults() {
         if (dao.habitCount() == 0) {
             listOf(
