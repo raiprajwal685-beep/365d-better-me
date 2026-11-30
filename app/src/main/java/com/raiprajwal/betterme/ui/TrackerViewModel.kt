@@ -91,38 +91,85 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
     fun restoreBackup(json: String, onResult: (Boolean, String) -> Unit) = viewModelScope.launch {
         try {
             val root = JSONObject(json)
-            require(root.optString("app") == "365d-better-me") { "This is not a 365D backup." }
-            require(root.optInt("formatVersion", -1) == 1) { "Unsupported backup version." }
-            val habitsJson = root.getJSONArray("habits")
-            val daysJson = root.getJSONArray("days")
-            val checksJson = root.getJSONArray("checkIns")
-            val activitiesJson = root.getJSONArray("activities")
-            require(habitsJson.length() in 1..8) { "Backup must contain 1–8 habits." }
-            val habits = (0 until habitsJson.length()).map { i ->
-                val o = habitsJson.getJSONObject(i)
-                HabitEntity(o.getString("id"), o.getString("label").take(60), o.optString("detail"), o.optBoolean("isDefault"))
+            val habits: List<HabitEntity>
+            val days = mutableListOf<DayEntity>()
+            val checks = mutableListOf<CheckInEntity>()
+            val activities = mutableListOf<ActivityEntity>()
+            val restoredStart: String
+
+            if (root.optString("app") == "365d-better-me" && root.optInt("formatVersion", -1) == 1) {
+                val habitsJson = root.getJSONArray("habits")
+                require(habitsJson.length() in 1..8) { "Backup must contain 1–8 habits." }
+                habits = (0 until habitsJson.length()).map { i ->
+                    val o = habitsJson.getJSONObject(i)
+                    HabitEntity(o.getString("id"), o.getString("label").take(60), o.optString("detail"), o.optBoolean("isDefault"))
+                }
+                val daysJson = root.getJSONArray("days")
+                for (i in 0 until daysJson.length()) {
+                    val o = daysJson.getJSONObject(i); val date = o.getString("date"); LocalDate.parse(date)
+                    days += DayEntity(date, o.optBoolean("restDay"), o.optString("note").take(5000))
+                }
+                val checksJson = root.getJSONArray("checkIns")
+                for (i in 0 until checksJson.length()) {
+                    val o = checksJson.getJSONObject(i); val date = o.getString("date"); LocalDate.parse(date)
+                    checks += CheckInEntity(date, o.getString("habitId"), o.optBoolean("completed"))
+                }
+                val activitiesJson = root.getJSONArray("activities")
+                for (i in 0 until activitiesJson.length()) {
+                    val o = activitiesJson.getJSONObject(i); val date = o.getString("date"); LocalDate.parse(date)
+                    val minutes = o.getInt("minutes"); require(minutes in 1..600)
+                    activities += ActivityEntity(o.getString("id"), date, o.getString("name").take(100), minutes)
+                }
+                restoredStart = root.getString("startDate")
+            } else {
+                // Import the original React/Vite browser backup format (version 1).
+                require(root.optInt("version", -1) == 1 && root.opt("days") is JSONObject) {
+                    "This is not a supported 365D backup."
+                }
+                val habitsJson = root.getJSONArray("habits")
+                require(habitsJson.length() in 1..8) { "Backup must contain 1–8 habits." }
+                val defaultIds = setOf("walk", "mobility", "outside", "sleep")
+                habits = (0 until habitsJson.length()).map { i ->
+                    val o = habitsJson.getJSONObject(i)
+                    val id = o.getString("id")
+                    HabitEntity(id, o.getString("label").take(60), o.optString("detail"), id in defaultIds)
+                }
+                val dayObject = root.getJSONObject("days")
+                val keys = dayObject.keys()
+                while (keys.hasNext()) {
+                    val date = keys.next(); LocalDate.parse(date)
+                    val day = dayObject.getJSONObject(date)
+                    val note = day.optString("note").take(5000)
+                    val rest = day.optBoolean("restDay")
+                    if (note.isNotBlank() || rest) days += DayEntity(date, rest, note)
+                    val checked = day.optJSONObject("checked")
+                    if (checked != null) {
+                        val checkKeys = checked.keys()
+                        while (checkKeys.hasNext()) {
+                            val habitId = checkKeys.next()
+                            if (checked.optBoolean(habitId) && habits.any { it.id == habitId }) {
+                                checks += CheckInEntity(date, habitId, true)
+                            }
+                        }
+                    }
+                    val dayActivities = day.optJSONArray("activities") ?: JSONArray()
+                    for (i in 0 until dayActivities.length()) {
+                        val item = dayActivities.getJSONObject(i)
+                        val minutes = item.getInt("minutes"); require(minutes in 1..600)
+                        activities += ActivityEntity(item.optString("id").ifBlank { java.util.UUID.randomUUID().toString() }, date, item.getString("name").take(100), minutes)
+                    }
+                }
+                restoredStart = root.optString("startDate", LocalDate.now().toString())
             }
-            val days = (0 until daysJson.length()).map { i ->
-                val o = daysJson.getJSONObject(i); val date = o.getString("date"); LocalDate.parse(date)
-                DayEntity(date, o.optBoolean("restDay"), o.optString("note").take(5000))
-            }
-            val checks = (0 until checksJson.length()).map { i ->
-                val o = checksJson.getJSONObject(i); val date = o.getString("date"); LocalDate.parse(date)
-                CheckInEntity(date, o.getString("habitId"), o.optBoolean("completed"))
-            }.filter { check -> habits.any { it.id == check.habitId } }
-            val activities = (0 until activitiesJson.length()).map { i ->
-                val o = activitiesJson.getJSONObject(i); val date = o.getString("date"); LocalDate.parse(date)
-                val minutes = o.getInt("minutes"); require(minutes in 1..600)
-                ActivityEntity(o.getString("id"), date, o.getString("name").take(100), minutes)
-            }
-            val restoredStart = root.getString("startDate")
+            require(habits.map { it.id }.distinct().size == habits.size) { "Backup contains duplicate habit IDs." }
             LocalDate.parse(restoredStart)
             repo.replaceAll(habits, days, checks, activities)
             prefs.edit().putString("startDate", restoredStart).apply()
             startDate.value = restoredStart
-            onResult(true, "Backup restored. Your previous app data was replaced.")
+            onResult(true, "Backup restored. Previous app data was replaced.")
         } catch (e: Exception) {
             onResult(false, "Restore failed: ${e.message ?: "Invalid backup file"}")
         }
     }
+
 }
