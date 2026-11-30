@@ -26,13 +26,12 @@ class TrackerRepository(context: Context) {
     }
 
     suspend fun addHabit(label: String) = dao.putHabit(
-        HabitEntity("custom-${System.currentTimeMillis()}", label, "A habit you chose")
+        HabitEntity("custom-${java.util.UUID.randomUUID()}", label, "A habit you chose")
     )
     suspend fun removeHabit(id: String) = dao.deleteHabit(id)
     suspend fun setCheckIn(date: String, habitId: String, checked: Boolean) {
         if (checked) dao.putCheckIn(CheckInEntity(date, habitId, true))
         else dao.deleteCheckIn(date, habitId)
-        ensureDay(date)
     }
     suspend fun setRestDay(date: String, rest: Boolean) {
         val old = dao.getDay(date)
@@ -46,7 +45,4 @@ class TrackerRepository(context: Context) {
         dao.putActivity(ActivityEntity(java.util.UUID.randomUUID().toString(), date, name, minutes))
     suspend fun removeActivity(id: String) = dao.deleteActivity(id)
 
-    private suspend fun ensureDay(date: String) {
-        // Check-in itself is the record; no extra day row is needed.
-    }
 }
