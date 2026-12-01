@@ -63,8 +63,6 @@ fun TrackerScreen(vm: TrackerViewModel = viewModel()) {
         modifier = Modifier.fillMaxSize().background(Color(0xFF121512)).padding(horizontal = 18.dp),
         contentPadding = PaddingValues(bottom = 20.dp)
     ) {
-        Modifier.fillMaxSize().background(Color(0xFF121512)).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)
-    ) {
         item {
             Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
