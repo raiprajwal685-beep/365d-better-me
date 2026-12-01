@@ -1,0 +1,48 @@
+package com.raiprajwal.betterme.data
+
+import android.content.Context
+import kotlinx.coroutines.flow.Flow
+
+class TrackerRepository(context: Context) {
+    private val dao = AppDatabase.get(context).trackerDao()
+
+    fun habits(): Flow<List<HabitEntity>> = dao.observeHabits()
+    fun days(): Flow<List<DayEntity>> = dao.observeDays()
+    fun checkIns(): Flow<List<CheckInEntity>> = dao.observeCheckIns()
+    fun activities(): Flow<List<ActivityEntity>> = dao.observeActivities()
+
+    suspend fun replaceAll(habits: List<HabitEntity>, days: List<DayEntity>, checks: List<CheckInEntity>, activities: List<ActivityEntity>) =
+        dao.replaceAll(habits, days, checks, activities)
+
+    suspend fun seedDefaults() {
+        if (dao.habitCount() == 0) {
+            listOf(
+                HabitEntity("walk", "Went for a walk", "Any comfortable amount of walking", true),
+                HabitEntity("mobility", "Moved or stretched", "Gentle movement counts", true),
+                HabitEntity("outside", "Spent time outdoors", "Fresh air or an enjoyable outdoor activity", true),
+                HabitEntity("sleep", "Kept a steady sleep routine", "Aim for enough rest, not perfection", true)
+            ).forEach { dao.putHabit(it) }
+        }
+    }
+
+    suspend fun addHabit(label: String) = dao.putHabit(
+        HabitEntity("custom-${java.util.UUID.randomUUID()}", label, "A habit you chose")
+    )
+    suspend fun removeHabit(id: String) { dao.deleteHabit(id); dao.deleteChecksForHabit(id) }
+    suspend fun setCheckIn(date: String, habitId: String, checked: Boolean) {
+        if (checked) dao.putCheckIn(CheckInEntity(date, habitId, true))
+        else dao.deleteCheckIn(date, habitId)
+    }
+    suspend fun setRestDay(date: String, rest: Boolean) {
+        val old = dao.getDay(date)
+        dao.putDay(DayEntity(date, restDay = rest, note = old?.note.orEmpty()))
+    }
+    suspend fun saveNote(date: String, note: String) {
+        val old = dao.getDay(date)
+        dao.putDay(DayEntity(date, restDay = old?.restDay ?: false, note = note))
+    }
+    suspend fun addActivity(date: String, name: String, minutes: Int) =
+        dao.putActivity(ActivityEntity(java.util.UUID.randomUUID().toString(), date, name, minutes))
+    suspend fun removeActivity(id: String) = dao.deleteActivity(id)
+
+}
