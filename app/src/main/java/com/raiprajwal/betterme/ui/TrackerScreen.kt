@@ -4,9 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -253,26 +250,46 @@ private fun CalendarView(state: TrackerState, onSelect: (String) -> Unit) {
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        listOf("M", "T", "W", "T", "F", "S", "S").forEach { Text(it, Modifier.weight(1f), color = Muted, style = MaterialTheme.typography.labelSmall) }
+        listOf("M", "T", "W", "T", "F", "S", "S").forEach {
+            Text(it, Modifier.weight(1f), color = Muted, style = MaterialTheme.typography.labelSmall)
+        }
     }
-    val firstOffset = (month.atDay(1).dayOfWeek.value - 1)
-    val dates = buildList<String?> { repeat(firstOffset) { add(null) }; for (day in 1..month.lengthOfMonth()) add(month.atDay(day).toString()) }
-    LazyVerticalGrid(columns = GridCells.Fixed(7), modifier = Modifier.fillMaxWidth().height(220.dp), userScrollEnabled = false) {
-        items(dates) { date ->
-            if (date == null) Spacer(Modifier.size(36.dp))
-            else {
-                val hasData = state.checks.any { it.date == date && it.completed } || state.activities.any { it.date == date } || state.days.any { it.date == date && (it.restDay || it.note.isNotBlank()) }
-                Box(
-                    Modifier.padding(2.dp).size(32.dp)
-                        .background(if (date == state.selectedDate) Color(0xFF303B2C) else Color.Transparent, RoundedCornerShape(4.dp))
-                        .border(if (date == state.selectedDate) 1.dp else 0.dp, Accent, RoundedCornerShape(4.dp))
-                        .clickable { onSelect(date) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(LocalDate.parse(date).dayOfMonth.toString(), color = if (date == state.selectedDate) Accent else Color.White, style = MaterialTheme.typography.labelSmall)
-                    if (hasData) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).size(4.dp).background(Color(0xFFC59A78), RoundedCornerShape(50)))
+    val markedDates = remember(state.checks, state.activities, state.days) {
+        buildSet {
+            state.checks.filter { it.completed }.forEach { add(it.date) }
+            state.activities.forEach { add(it.date) }
+            state.days.filter { it.restDay || it.note.isNotBlank() }.forEach { add(it.date) }
+        }
+    }
+    val dates = remember(month) {
+        buildList<String?> {
+            repeat(month.atDay(1).dayOfWeek.value - 1) { add(null) }
+            for (day in 1..month.lengthOfMonth()) add(month.atDay(day).toString())
+        }
+    }
+    // The calendar is fixed and non-scrollable; avoid nesting a LazyVerticalGrid
+    // inside the page's vertical scroller.
+    dates.chunked(7).forEach { week ->
+        Row(Modifier.fillMaxWidth()) {
+            week.forEach { date ->
+                if (date == null) {
+                    Spacer(Modifier.weight(1f).aspectRatio(1f).padding(2.dp))
+                } else {
+                    Box(
+                        Modifier.weight(1f).padding(2.dp).aspectRatio(1f)
+                            .background(if (date == state.selectedDate) Color(0xFF303B2C) else Color.Transparent, RoundedCornerShape(4.dp))
+                            .border(if (date == state.selectedDate) 1.dp else 0.dp, Accent, RoundedCornerShape(4.dp))
+                            .clickable { onSelect(date) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(LocalDate.parse(date).dayOfMonth.toString(), color = if (date == state.selectedDate) Accent else Color.White, style = MaterialTheme.typography.labelSmall)
+                        if (date in markedDates) {
+                            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).size(4.dp).background(Color(0xFFC59A78), RoundedCornerShape(50)))
+                        }
+                    }
                 }
             }
+            repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
