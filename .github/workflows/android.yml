@@ -1,4 +1,5 @@
 name: Build 365D Android APK
+# PR validation runs against the proposed head commit.
 
 on:
   push:
