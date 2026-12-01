@@ -4,9 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowForward
@@ -60,146 +58,187 @@ fun TrackerScreen(vm: TrackerViewModel = viewModel()) {
     var noteDraft by remember(state.selectedDate, state.note) { mutableStateOf(state.note) }
     var startDateDraft by remember(state.startDate) { mutableStateOf(state.startDate) }
 
-    Column(
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().background(Color(0xFF121512)).padding(horizontal = 18.dp),
+        contentPadding = PaddingValues(bottom = 20.dp)
+    ) {
         Modifier.fillMaxSize().background(Color(0xFF121512)).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)
     ) {
-        Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("365D", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Accent)
-                Text("THE BETTER ME PROJECT", style = MaterialTheme.typography.labelSmall, color = Muted)
-            }
-            IconButton(onClick = { showSettings = !showSettings }) { Icon(Icons.Default.Settings, "Settings", tint = Muted) }
-        }
-
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("ONE YEAR. SMALL STEPS.", color = Accent, style = MaterialTheme.typography.labelSmall)
-                Spacer(Modifier.height(8.dp))
-                Text("Build a life that\nfeels better.", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold, color = Color(0xFFE7E9E5))
-                Spacer(Modifier.height(8.dp))
-                Text("Record movement, rest, and the small things that make your days better.", color = Muted, style = MaterialTheme.typography.bodySmall)
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.width(88.dp).background(Surface, RoundedCornerShape(6.dp)).border(1.dp, Line, RoundedCornerShape(6.dp)).padding(12.dp)) {
-                Text("${state.yearProgress}%", color = Accent, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("YEAR\nELAPSED", color = Muted, style = MaterialTheme.typography.labelSmall)
-                Spacer(Modifier.height(8.dp))
-                LinearProgressIndicator(progress = { state.yearProgress / 100f }, color = Accent, trackColor = Line)
-            }
-        }
-
-        Spacer(Modifier.height(22.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Stat("DAYS", state.checkedDays.toString())
-            Stat("ACTIVITIES", state.activityCount.toString())
-            Stat("MINUTES", state.totalMinutes.toString())
-            Stat("DAY", "${state.dayNumber}/365")
-        }
-
-        Spacer(Modifier.height(26.dp))
-        SectionTitle("YOUR DAILY LOG", "Show up for today.")
-        Panel {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        item {
+            Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("DAY ${state.dayNumber} OF 365", color = Muted, style = MaterialTheme.typography.labelSmall)
-                    Text(runCatching { LocalDate.parse(state.selectedDate).format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault())) }.getOrDefault(state.selectedDate), color = Color.White, style = MaterialTheme.typography.titleMedium)
+                    Text("365D", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Accent)
+                    Text("THE BETTER ME PROJECT", style = MaterialTheme.typography.labelSmall, color = Muted)
                 }
-                TextButton(onClick = { vm.selectDate(LocalDate.now().toString()) }) { Text("Today", color = Accent) }
-                IconButton(onClick = { vm.moveDate(-1) }) { Icon(Icons.Default.ArrowBack, "Previous day", tint = Muted) }
-                IconButton(onClick = { vm.moveDate(1) }) { Icon(Icons.Default.ArrowForward, "Next day", tint = Muted) }
+                IconButton(onClick = { showSettings = !showSettings }) { Icon(Icons.Default.Settings, "Settings", tint = Muted) }
             }
-            Spacer(Modifier.height(12.dp))
+    
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("ONE YEAR. SMALL STEPS.", color = Accent, style = MaterialTheme.typography.labelSmall)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Build a life that\nfeels better.", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold, color = Color(0xFFE7E9E5))
+                    Spacer(Modifier.height(8.dp))
+                    Text("Record movement, rest, and the small things that make your days better.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.width(88.dp).background(Surface, RoundedCornerShape(6.dp)).border(1.dp, Line, RoundedCornerShape(6.dp)).padding(12.dp)) {
+                    Text("${state.yearProgress}%", color = Accent, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("YEAR\nELAPSED", color = Muted, style = MaterialTheme.typography.labelSmall)
+                    Spacer(Modifier.height(8.dp))
+                    LinearProgressIndicator(progress = { state.yearProgress / 100f }, color = Accent, trackColor = Line)
+                }
+            }
+    
+        }
+        item {
+            Spacer(Modifier.height(22.dp))
+        }
+        item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("DAILY CHECK-IN", color = Muted, style = MaterialTheme.typography.labelSmall)
-                Text("${state.completedIds.size}/${state.habits.size}", color = Accent, style = MaterialTheme.typography.labelSmall)
+                Stat("DAYS", state.checkedDays.toString())
+                Stat("ACTIVITIES", state.activityCount.toString())
+                Stat("MINUTES", state.totalMinutes.toString())
+                Stat("DAY", "${state.dayNumber}/365")
             }
-            state.habits.forEach { habit ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { vm.toggleHabit(habit.id) }.padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(checked = habit.id in state.completedIds, onCheckedChange = { vm.toggleHabit(habit.id) }, colors = CheckboxDefaults.colors(checkedColor = Accent))
-                    Column(Modifier.weight(1f)) {
-                        Text(habit.label, color = Color(0xFFE7E9E5), style = MaterialTheme.typography.bodyMedium)
-                        Text(habit.detail, color = Muted, style = MaterialTheme.typography.labelSmall)
-                    }
-                    if (!habit.isDefault) TextButton(onClick = { vm.removeHabit(habit.id) }) { Text("×", color = Muted) }
-                }
-                HorizontalDivider(color = Line)
-            }
-            if (state.habits.size < 8) {
-                OutlinedTextField(value = newHabit, onValueChange = { newHabit = it }, label = { Text("Add a custom habit") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                TextButton(onClick = { vm.addHabit(newHabit); newHabit = "" }, enabled = newHabit.isNotBlank()) { Text("Add habit", color = Accent) }
-            }
-            Spacer(Modifier.height(6.dp))
-            OutlinedButton(onClick = vm::toggleRestDay, modifier = Modifier.fillMaxWidth()) {
-                Text(if (state.restDay) "Rest day selected" else "Mark this as a rest day")
-            }
-            Text("Rest is part of progress. You do not need to earn it.", color = Muted, style = MaterialTheme.typography.labelSmall)
+    
         }
-
-        Spacer(Modifier.height(14.dp))
-        SectionTitle("MOVEMENT & FUN", "What did you do?")
-        Panel {
-            OutlinedTextField(value = activityName, onValueChange = { activityName = it }, label = { Text("Activity name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = activityMinutes, onValueChange = { activityMinutes = it.filter(Char::isDigit).take(3) }, label = { Text("Minutes (1–600)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Button(
-                onClick = { vm.addActivity(activityName, activityMinutes.toIntOrNull() ?: 0); activityName = ""; activityMinutes = "15" },
-                enabled = activityName.isNotBlank() && (activityMinutes.toIntOrNull() ?: 0) in 1..600,
-                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF172016))
-            ) { Text("Log activity +") }
-            if (state.selectedActivities.isEmpty()) Text("Your activities will appear here. Keep it comfortable and enjoyable.", color = Muted, style = MaterialTheme.typography.bodySmall)
-            state.selectedActivities.forEach { item ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.name, Modifier.weight(1f), color = Color.White)
-                    Text("${item.minutes}m", color = Accent)
-                    TextButton(onClick = { vm.removeActivity(item.id) }) { Text("×", color = Muted) }
-                }
-            }
+        item {
+            Spacer(Modifier.height(26.dp))
         }
-
-        Spacer(Modifier.height(14.dp))
-        SectionTitle("A QUICK REFLECTION", "How was your day?")
-        Panel {
-            OutlinedTextField(value = noteDraft, onValueChange = { noteDraft = it }, label = { Text("Something to remember…") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
-            Button(onClick = { vm.saveNote(noteDraft) }, colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF172016))) { Text("Save note") }
-            Text("Stored privately on this device.", color = Muted, style = MaterialTheme.typography.labelSmall)
+        item {
+            SectionTitle("YOUR DAILY LOG", "Show up for today.")
         }
-
-        Spacer(Modifier.height(22.dp))
-        SectionTitle("LOOK BACK", "Your calendar.")
-        Panel {
-            CalendarView(state = state, onSelect = vm::selectDate)
-        }
-
-        if (showSettings) {
-            Spacer(Modifier.height(14.dp))
-            SectionTitle("PROJECT SETTINGS", "Your 365 days")
+        item {
             Panel {
-                OutlinedTextField(
-                    value = startDateDraft,
-                    onValueChange = { startDateDraft = it },
-                    label = { Text("Start date (YYYY-MM-DD)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Button(
-                    onClick = { runCatching { LocalDate.parse(startDateDraft); vm.setStartDate(startDateDraft) } },
-                    enabled = runCatching { LocalDate.parse(startDateDraft); true }.getOrDefault(false),
-                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF172016))
-                ) { Text("Save start date") }
-                Text("Entries are stored in the app's private on-device database.", color = Muted, style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { exportLauncher.launch("365d-backup.json") }, modifier = Modifier.weight(1f)) { Text("Export backup") }
-                    OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/json", "text/plain")) }, modifier = Modifier.weight(1f)) { Text("Restore backup") }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("DAY ${state.dayNumber} OF 365", color = Muted, style = MaterialTheme.typography.labelSmall)
+                        Text(runCatching { LocalDate.parse(state.selectedDate).format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault())) }.getOrDefault(state.selectedDate), color = Color.White, style = MaterialTheme.typography.titleMedium)
+                    }
+                    TextButton(onClick = { vm.selectDate(LocalDate.now().toString()) }) { Text("Today", color = Accent) }
+                    IconButton(onClick = { vm.moveDate(-1) }) { Icon(Icons.Default.ArrowBack, "Previous day", tint = Muted) }
+                    IconButton(onClick = { vm.moveDate(1) }) { Icon(Icons.Default.ArrowForward, "Next day", tint = Muted) }
                 }
-                if (backupMessage.isNotBlank()) Text(backupMessage, color = Accent, style = MaterialTheme.typography.bodySmall)
-                Text("Restore replaces the current app data. Export a backup before restoring another file.", color = Muted, style = MaterialTheme.typography.labelSmall)
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("DAILY CHECK-IN", color = Muted, style = MaterialTheme.typography.labelSmall)
+                    Text("${state.completedIds.size}/${state.habits.size}", color = Accent, style = MaterialTheme.typography.labelSmall)
+                }
+                state.habits.forEach { habit ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { vm.toggleHabit(habit.id) }.padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(checked = habit.id in state.completedIds, onCheckedChange = { vm.toggleHabit(habit.id) }, colors = CheckboxDefaults.colors(checkedColor = Accent))
+                        Column(Modifier.weight(1f)) {
+                            Text(habit.label, color = Color(0xFFE7E9E5), style = MaterialTheme.typography.bodyMedium)
+                            Text(habit.detail, color = Muted, style = MaterialTheme.typography.labelSmall)
+                        }
+                        if (!habit.isDefault) TextButton(onClick = { vm.removeHabit(habit.id) }) { Text("×", color = Muted) }
+                    }
+                    HorizontalDivider(color = Line)
+                }
+                if (state.habits.size < 8) {
+                    OutlinedTextField(value = newHabit, onValueChange = { newHabit = it }, label = { Text("Add a custom habit") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    TextButton(onClick = { vm.addHabit(newHabit); newHabit = "" }, enabled = newHabit.isNotBlank()) { Text("Add habit", color = Accent) }
+                }
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(onClick = vm::toggleRestDay, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (state.restDay) "Rest day selected" else "Mark this as a rest day")
+                }
+                Text("Rest is part of progress. You do not need to earn it.", color = Muted, style = MaterialTheme.typography.labelSmall)
+            }
+    
+        }
+        item {
+            Spacer(Modifier.height(14.dp))
+        }
+        item {
+            SectionTitle("MOVEMENT & FUN", "What did you do?")
+        }
+        item {
+            Panel {
+                OutlinedTextField(value = activityName, onValueChange = { activityName = it }, label = { Text("Activity name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = activityMinutes, onValueChange = { activityMinutes = it.filter(Char::isDigit).take(3) }, label = { Text("Minutes (1–600)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Button(
+                    onClick = { vm.addActivity(activityName, activityMinutes.toIntOrNull() ?: 0); activityName = ""; activityMinutes = "15" },
+                    enabled = activityName.isNotBlank() && (activityMinutes.toIntOrNull() ?: 0) in 1..600,
+                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF172016))
+                ) { Text("Log activity +") }
+                if (state.selectedActivities.isEmpty()) Text("Your activities will appear here. Keep it comfortable and enjoyable.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                state.selectedActivities.forEach { item ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(item.name, Modifier.weight(1f), color = Color.White)
+                        Text("${item.minutes}m", color = Accent)
+                        TextButton(onClick = { vm.removeActivity(item.id) }) { Text("×", color = Muted) }
+                    }
+                }
+            }
+    
+        }
+        item {
+            Spacer(Modifier.height(14.dp))
+        }
+        item {
+            SectionTitle("A QUICK REFLECTION", "How was your day?")
+        }
+        item {
+            Panel {
+                OutlinedTextField(value = noteDraft, onValueChange = { noteDraft = it }, label = { Text("Something to remember…") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                Button(onClick = { vm.saveNote(noteDraft) }, colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF172016))) { Text("Save note") }
+                Text("Stored privately on this device.", color = Muted, style = MaterialTheme.typography.labelSmall)
+            }
+    
+        }
+        item {
+            Spacer(Modifier.height(22.dp))
+        }
+        item {
+            SectionTitle("LOOK BACK", "Your calendar.")
+        }
+        item {
+            Panel {
+                CalendarView(state = state, onSelect = vm::selectDate)
+            }
+    
+        }
+        item {
+            if (showSettings) {
+                Spacer(Modifier.height(14.dp))
+                SectionTitle("PROJECT SETTINGS", "Your 365 days")
+                Panel {
+                    OutlinedTextField(
+                        value = startDateDraft,
+                        onValueChange = { startDateDraft = it },
+                        label = { Text("Start date (YYYY-MM-DD)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = { runCatching { LocalDate.parse(startDateDraft); vm.setStartDate(startDateDraft) } },
+                        enabled = runCatching { LocalDate.parse(startDateDraft); true }.getOrDefault(false),
+                        colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF172016))
+                    ) { Text("Save start date") }
+                    Text("Entries are stored in the app's private on-device database.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { exportLauncher.launch("365d-backup.json") }, modifier = Modifier.weight(1f)) { Text("Export backup") }
+                        OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/json", "text/plain")) }, modifier = Modifier.weight(1f)) { Text("Restore backup") }
+                    }
+                    if (backupMessage.isNotBlank()) Text(backupMessage, color = Accent, style = MaterialTheme.typography.bodySmall)
+                    Text("Restore replaces the current app data. Export a backup before restoring another file.", color = Muted, style = MaterialTheme.typography.labelSmall)
+                }
             }
         }
-        Spacer(Modifier.height(34.dp))
-        Text("365D  ·  SMALL STEPS, REAL LIFE", Modifier.padding(bottom = 20.dp), color = Muted, style = MaterialTheme.typography.labelSmall)
+        item {
+            Spacer(Modifier.height(34.dp))
+        }
+        item {
+            Text("365D  ·  SMALL STEPS, REAL LIFE", Modifier.padding(bottom = 20.dp), color = Muted, style = MaterialTheme.typography.labelSmall)
+        }
     }
     if (pendingRestoreJson != null) {
         AlertDialog(
